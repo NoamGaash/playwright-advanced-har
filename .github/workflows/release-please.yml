@@ -3,35 +3,43 @@ on:
     branches:
       - main
 
-permissions:
-  contents: write
-  pull-requests: write
-  id-token: write 
+permissions: {}
 
 name: release-please
 
 jobs:
   release-please:
-    runs-on: ubuntu-latest
-    environment: production
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
     steps:
-      - uses: google-github-actions/release-please-action@v4
+      - uses: googleapis/release-please-action@v4
         id: release
         with:
           release-type: node
 
   npm-publish:
     environment: production
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 cannot install Chromium on ubuntu-latest (26.04); keep in sync with test.yml.
+    runs-on: ubuntu-24.04
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}
+    permissions:
+      contents: read
+      id-token: write # OIDC token for npm trusted publishing
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
+          # Trusted publishing needs npm >= 11.5.1, which Node 24 bundles.
+          node-version: 24
           cache: "npm"
+      - run: npm --version
       - run: npm ci
+      # prepublishOnly runs the Playwright tests, so the browsers are still needed.
       - run: npx playwright install
-      - run: npm publish --provenance --access public
+      # Trusted publishing adds provenance automatically.
+      - run: npm publish --access public
