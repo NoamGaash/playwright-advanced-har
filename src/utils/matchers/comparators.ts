@@ -1,6 +1,8 @@
 import { Header } from "har-format";
 
 export function jsonEquals(a: string, b: string) {
+	// Identical form or plain-text bodies can match without parsing them as JSON.
+	if (a !== "" && a === b) return true;
 	try {
 		a = JSON.parse(a);
 		b = JSON.parse(b);
