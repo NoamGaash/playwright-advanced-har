@@ -60,6 +60,25 @@ test("ignore port number", async ({ page, advancedRouteFromHAR }) => {
 });
 ```
 
+Replaying a polling endpoint in recorded order:
+
+```typescript
+import { test, roundRobin } from "playwright-advanced-har";
+
+test("poll for updates", async ({ page, advancedRouteFromHAR }) => {
+	await advancedRouteFromHAR("tests/har/differentNumbers.har", { matcher: roundRobin() });
+	for (const value of ["42", "1234", "5", "42"]) {
+		await page.goto("https://noam-gaash.co.il/");
+		await page.getByText(value, { exact: true }).waitFor();
+	}
+});
+```
+
+By default the first highest-scoring match wins every time. `roundRobin()` cycles through tied winners
+in file order and wraps back to the first. Each loaded HAR and each set of winning entries has its own
+position. Pass a matcher as `roundRobin(myMatcher)` to customize scoring. For concurrent calls the position
+advances as scoring completes. Use sequential requests when the order matters.
+
 choosing arbitrary responses:
 
 ```typescript
