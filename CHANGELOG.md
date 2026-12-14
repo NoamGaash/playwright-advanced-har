@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.5.0](https://github.com/NoamGaash/playwright-advanced-har/compare/v1.4.1...v1.5.0) (2026-12-14)
+
+
+### Features
+
+* add opt-in round-robin replay for tied HAR matches ([#143](https://github.com/NoamGaash/playwright-advanced-har/issues/143)) ([a114b8a](https://github.com/NoamGaash/playwright-advanced-har/commit/a114b8afea9e7a1d4530dd74be56942de054b81a))
+
+
+### Bug Fixes
+
+* match identical nonempty POST bodies before parsing JSON ([#144](https://github.com/NoamGaash/playwright-advanced-har/issues/144)) ([75013e7](https://github.com/NoamGaash/playwright-advanced-har/commit/75013e737ec91cf56f8b80e32ed6b06be4abfc9e))
+
 ## [1.4.1](https://github.com/NoamGaash/playwright-advanced-har/compare/v1.4.0...v1.4.1) (2026-03-04)
 
 
