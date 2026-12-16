@@ -1,5 +1,5 @@
 import { expect, type Request } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import type { Har } from "har-format";
 import { test, roundRobin } from "../lib/index";
 import { findEntry } from "../lib/utils/serveFromHar";
@@ -17,6 +17,31 @@ test("browser replay cycles through ties in file order and wraps", async ({ page
 		const response = await page.goto(url);
 		expect(await response?.text()).toBe(expected);
 	}
+});
+
+test("browser replay rotates tied header matches independently", async ({ page, advancedRouteFromHAR }, testInfo) => {
+	const har = load();
+	const [template] = har.log.entries;
+	const recorded = (value: string, text: string) => ({
+		...template,
+		request: { ...template.request, headers: [{ name: "x-variant", value }] },
+		response: { ...template.response, content: { ...template.response.content, text } },
+	});
+	har.log.entries = [recorded("a", "a1"), recorded("a", "a2"), recorded("b", "b1"), recorded("b", "b2")];
+	const path = testInfo.outputPath("variants.har");
+	writeFileSync(path, JSON.stringify(har));
+	await advancedRouteFromHAR(path, { matcher: roundRobin() });
+
+	const replay = async (variant: string) => {
+		await page.setExtraHTTPHeaders({ "x-variant": variant });
+		return (await page.goto(url))?.text();
+	};
+	expect(await replay("a")).toBe("a1");
+	expect(await replay("b")).toBe("b1");
+	expect(await replay("a")).toBe("a2");
+	expect(await replay("b")).toBe("b2");
+	expect(await replay("b")).toBe("b1");
+	expect(await replay("a")).toBe("a1");
 });
 
 test("default routing keeps choosing the first tie", async () => {
